@@ -17,7 +17,7 @@ namespace Blockberg\Core\Floe;
  * A Floe is a plugin of Blockberg: a block of its own, for the editor, the page, or both. See docs/floes.md.
  *
  * This interface alone does nothing. A Floe implements the interface of each place it takes part in:
- * {@see EditorScriptInterface} and {@see RenderedBlocksInterface}.
+ * {@see EditorScriptInterface}, {@see RenderedBlocksInterface} and {@see PageAssetsInterface}.
  */
 interface FloeInterface
 {
