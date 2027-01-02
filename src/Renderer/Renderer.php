@@ -35,6 +35,9 @@ use Blockberg\Core\Renderer\Block\TableOfContents;
  * Blocks with layout support (group, columns, buttons …) get their layout classes and styles on their first tag,
  * as WordPress adds them at render time (see LayoutSupport); pass `new LayoutSupport([])` to turn this off.
  *
+ * A block its author has hidden is left out, with everything in it; one that is hidden at some widths gets the class
+ * frontend.css hides it with (see Visibility).
+ *
  * With a SanitizerInterface, saved HTML is cleaned before output: each block's own HTML once, as one fragment.
  * Dynamic block output and the layout classes are added after cleaning. Without one (the default), saved HTML is
  * output exactly as stored.
@@ -78,17 +81,18 @@ final class Renderer
      */
     public function render(array $blocks): string
     {
+        $blocks = Visibility::withoutHidden($blocks);
         $previous = $this->headings;
         $this->headings = null;
         try {
             // Every heading gets an id, but only in content that has a table of contents to link to them.
             if ($this->hasTableOfContents($blocks)) {
-                $this->headings = new Headings($blocks, $this->renderBlock(...));
+                $this->headings = new Headings($blocks, $this->renderVisible(...));
             }
 
             $html = '';
             foreach ($blocks as $block) {
-                $html .= $this->renderBlock($block);
+                $html .= $this->renderVisible($block);
             }
 
             return $html;
@@ -99,11 +103,22 @@ final class Renderer
 
     public function renderBlock(Block $block): string
     {
-        $heading = $this->headings?->html($block);
-        if ($heading !== null) {
-            return $heading;
+        $html = '';
+        foreach (Visibility::withoutHidden([$block]) as $visible) {
+            $html .= $this->renderVisible($visible);
         }
 
+        return $html;
+    }
+
+    private function renderVisible(Block $block): string
+    {
+        return $this->headings?->html($block)
+            ?? OpeningTag::addTo($this->blockHtml($block), Visibility::classes($block), []);
+    }
+
+    private function blockHtml(Block $block): string
+    {
         $html = $this->sanitizer === null ? $this->savedHtml($block) : $this->sanitizedHtml($block, $this->sanitizer);
 
         $type = $block->name === null ? null : $this->registry->get($block->name) ?? $this->ownTypes->get($block->name);
@@ -151,7 +166,7 @@ final class Renderer
         $html = '';
         $index = 0;
         foreach ($block->innerContent as $part) {
-            $html .= $part ?? $this->renderBlock($block->innerBlocks[$index++]);
+            $html .= $part ?? $this->renderVisible($block->innerBlocks[$index++]);
         }
 
         return $html;
@@ -183,7 +198,7 @@ final class Renderer
 
             $placeholder = $prefix . $index . '-';
             $own .= $placeholder;
-            $inner[$placeholder] = $this->renderBlock($block->innerBlocks[$index++]);
+            $inner[$placeholder] = $this->renderVisible($block->innerBlocks[$index++]);
         }
 
         $clean = $sanitizer->sanitize($own, $block);
