@@ -27,7 +27,7 @@
     },
     "support": {
         "issues": "https://github.com/ShareableStudio/blockberg/issues",
-        "source": "https://github.com/ShareableStudio/blockberg/tree/v1.3.0/packages/core",
-        "docs": "https://github.com/ShareableStudio/blockberg/tree/v1.3.0/docs"
+        "source": "https://github.com/ShareableStudio/blockberg/tree/v1.3.1/packages/core",
+        "docs": "https://github.com/ShareableStudio/blockberg/tree/v1.3.1/docs"
     }
 }
