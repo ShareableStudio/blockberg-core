@@ -63,8 +63,16 @@ final class Embed implements DynamicBlockInterface
         } elseif (in_array($host, ['youtube.com', 'youtube-nocookie.com'], true)) {
             $video = $path === '/watch' ? ($query['v'] ?? null) : preg_replace('~^/(?:embed|shorts|live)/~', '', $path);
         }
+        // A playlist: the player takes its name from "list", and plays nothing without it.
+        if ($video === 'videoseries') {
+            $list = $query['list'] ?? null;
+
+            return is_string($list) && preg_match('~^[A-Za-z0-9_-]{2,64}$~D', $list) === 1
+                ? $this->iframe('https://www.youtube-nocookie.com/embed/videoseries?list=' . $list, 'YouTube')
+                : null;
+        }
         if (is_string($video) && preg_match('~^[A-Za-z0-9_-]{6,20}/?$~D', $video) === 1) {
-            return $this->iframe('https://www.youtube-nocookie.com/embed/' . rtrim($video, '/'), 'YouTube');
+            return $this->iframe('https://www.youtube-nocookie.com/embed/' . rtrim($video, '/') . self::start($query), 'YouTube');
         }
 
         // An unlisted video has a second part, which the player takes as "h".
@@ -79,6 +87,25 @@ final class Embed implements DynamicBlockInterface
         }
 
         return null;
+    }
+
+    /**
+     * Where the video begins: "90", "90s" or "1h2m3s" in the address, seconds for the player.
+     *
+     * @param array<mixed> $query
+     */
+    private static function start(array $query): string
+    {
+        $time = $query['t'] ?? $query['start'] ?? null;
+        if (
+            !is_string($time)
+            || preg_match('~^(?=[0-9])(?:([0-9]{1,2})h)?(?:([0-9]{1,4})m)?(?:([0-9]{1,6})s?)?$~D', $time, $match) !== 1
+        ) {
+            return '';
+        }
+        $seconds = (int) ($match[1] ?? 0) * 3600 + (int) ($match[2] ?? 0) * 60 + (int) ($match[3] ?? 0);
+
+        return $seconds === 0 ? '' : '?start=' . $seconds;
     }
 
     private function iframe(string $source, string $title): string

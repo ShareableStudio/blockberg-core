@@ -49,6 +49,7 @@ final class LayoutSupport
     private const TYPE_SLUGS = ['default' => 'flow', 'constrained' => 'constrained', 'flex' => 'flex', 'grid' => 'grid'];
     private const ORIENTATIONS = ['horizontal', 'vertical'];
     private const JUSTIFICATIONS = ['left', 'center', 'right', 'space-between', 'stretch'];
+    private const VERTICAL_ALIGNMENTS = ['top' => 'flex-start', 'center' => 'center', 'bottom' => 'flex-end'];
     private const MAX_GRID_COLUMNS = 16;
     private const DEFAULT_GRID_MIN_COLUMN_WIDTH = '12rem';
 
@@ -121,6 +122,31 @@ final class LayoutSupport
     }
 
     /**
+     * The width a block takes in the row it stands in, set on the block itself: as much as there is, or a size.
+     *
+     * @return array<string, string> CSS property => value
+     */
+    public function childStyles(Block $block): array
+    {
+        $layout = $block->attributes['style']['layout'] ?? null;
+        if ($this->blocks === [] || !is_array($layout)) {
+            return [];
+        }
+
+        $stretch = $layout['selfStretch'] ?? null;
+        if ($stretch === 'fill') {
+            return ['flex-grow' => '1'];
+        }
+        $size = is_string($layout['flexSize'] ?? null) ? self::length($layout['flexSize'], false) : null;
+        if ($size === null || !in_array($stretch, ['fixed', 'fixedNoShrink'], true)) {
+            return [];
+        }
+
+        return ['flex-basis' => $size] + ($stretch === 'fixedNoShrink' ? ['flex-shrink' => '0'] : [])
+            + ['box-sizing' => 'border-box'];
+    }
+
+    /**
      * @param array<mixed> $layout
      * @param array<string, mixed> $attributes
      *
@@ -154,6 +180,17 @@ final class LayoutSupport
             $value = is_string($vertical) ? self::length($vertical, true) : null;
             if ($value !== null) {
                 $styles['--blockberg-block-gap'] = $value;
+            }
+        }
+
+        $alignment = $layout['verticalAlignment'] ?? null;
+        if ($slug === 'flex' && is_string($alignment)) {
+            // Down the page in a row is along the line in a stack.
+            $isStack = ($layout['orientation'] ?? null) === 'vertical';
+            $options = self::VERTICAL_ALIGNMENTS
+                + ($isStack ? ['space-between' => 'space-between'] : ['stretch' => 'stretch']);
+            if (isset($options[$alignment])) {
+                $styles[$isStack ? 'justify-content' : 'align-items'] = $options[$alignment];
             }
         }
 

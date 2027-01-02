@@ -94,7 +94,10 @@ final class Headings
     {
         foreach ($blocks as $block) {
             if ($block->name === 'core/heading') {
+                // One inside it is part of its text. The editor doesn't make those, and each level of them would be
+                // rendered again for every level above it.
                 $found[] = $block;
+                continue;
             }
             self::collect($block->innerBlocks, $found);
         }

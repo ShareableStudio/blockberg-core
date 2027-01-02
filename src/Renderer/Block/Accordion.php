@@ -15,6 +15,7 @@ namespace Blockberg\Core\Renderer\Block;
 
 use Blockberg\Core\Parser\Block;
 use Blockberg\Core\Renderer\DynamicBlockInterface;
+use Blockberg\Core\Renderer\Markup;
 use Blockberg\Core\Renderer\OpeningTag;
 
 /**
@@ -43,15 +44,20 @@ final class Accordion implements DynamicBlockInterface
         $depth = 0;
 
         return preg_replace_callback(
-            '~<details\b[^>]*>|</details>~',
+            Markup::PATTERN,
             static function (array $tag) use ($group, &$depth): string {
-                if ($tag[0] === '</details>') {
+                if (preg_match('~^<(/?)details(?=[ \t\n\r\f/>])~i', $tag[0], $match) !== 1) {
+                    return $tag[0];
+                }
+                if ($match[1] !== '') {
                     $depth--;
 
                     return $tag[0];
                 }
 
-                return $depth++ === 0 && str_contains($tag[0], 'wp-block-accordion-item')
+                $classes = preg_split('~\s+~', OpeningTag::attribute($tag[0], 'class') ?? '') ?: [];
+
+                return $depth++ === 0 && in_array('wp-block-accordion-item', $classes, true)
                     ? OpeningTag::setAttribute($tag[0], 'name', $group)
                     : $tag[0];
             },

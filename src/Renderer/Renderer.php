@@ -44,20 +44,6 @@ use Blockberg\Core\Renderer\Block\TableOfContents;
  */
 final class Renderer
 {
-    // The rest of a tag after its name, up to and including ">".
-    private const TAG_END = '(?:[ \t\n\r\f/]++|[^ \t\n\r\f/>][^ \t\n\r\f/>=]*+(?:[ \t\n\r\f]*+=[ \t\n\r\f]*+'
-        . '(?:"[^"]*+(?:"|\z)|\'[^\']*+(?:\'|\z)|[^ \t\n\r\f"\'>][^ \t\n\r\f>]*+|(?=>|\z)))?+)*+(?:>|\z)';
-
-    // Everything in HTML that isn't text: comments, elements whose content is not markup, tags with their attributes.
-    // Read the way browsers do, so that "text" here is text there; what never ends runs to the end of the document.
-    private const MARKUP = '~<!--(?:-?>|.*?(?:--!?>|\z))'
-        . '|<!\[CDATA\[.*'
-        . '|<plaintext(?=[ \t\n\r\f/>]).*'
-        . '|<(script|style|textarea|title|xmp|iframe|noembed|noframes|noscript)(?=[ \t\n\r\f/>])' . self::TAG_END
-        . '.*?(?=</\1[ \t\n\r\f/>]|\z)'
-        . '|</?[a-z][^ \t\n\r\f/>]*+' . self::TAG_END
-        . '|<[!?/][^>]*+(?:>|\z)~is';
-
     // The block a cover keeps its content in; the layout belongs to it, not to the cover's own tag.
     private const COVER_CONTENT = '<div class="wp-block-cover__inner-container';
 
@@ -114,7 +100,11 @@ final class Renderer
     private function renderVisible(Block $block): string
     {
         return $this->headings?->html($block)
-            ?? OpeningTag::addTo($this->blockHtml($block), Visibility::classes($block), []);
+            ?? OpeningTag::addTo(
+                $this->blockHtml($block),
+                Visibility::classes($block),
+                $this->layout->childStyles($block),
+            );
     }
 
     private function blockHtml(Block $block): string
@@ -209,7 +199,7 @@ final class Renderer
 
         $nothing = array_fill_keys(array_keys($inner), '');
         $clean = preg_replace_callback(
-            self::MARKUP,
+            Markup::PATTERN,
             static fn (array $markup): string => strtr($markup[0], $nothing),
             $clean,
         ) ?? strtr($clean, $nothing);

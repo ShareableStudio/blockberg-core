@@ -15,6 +15,7 @@ namespace Blockberg\Core\Renderer\Block;
 
 use Blockberg\Core\Parser\Block;
 use Blockberg\Core\Renderer\DynamicBlockInterface;
+use Blockberg\Core\Renderer\Markup;
 use Blockberg\Core\Renderer\OpeningTag;
 
 /**
@@ -32,8 +33,13 @@ final class AccordionItem implements DynamicBlockInterface
 
     public function render(Block $block, string $innerHtml): string
     {
-        // Without its heading there would be nothing to click: leave the item open, as saved.
-        if (!str_contains($innerHtml, '<summary>') || !str_ends_with(rtrim($innerHtml), '</div>')) {
+        // Without its heading there would be nothing to click: leave the item open, as saved. The same when it is not
+        // one <div>: its first and its last tag don't belong together then.
+        if (
+            !str_contains($innerHtml, '<summary>')
+            || !str_ends_with(rtrim($innerHtml), '</div>')
+            || !Markup::isOneElement($innerHtml, 'div')
+        ) {
             return $innerHtml;
         }
 

@@ -29,6 +29,9 @@ use Blockberg\Core\Parser\Block;
 interface SanitizerInterface
 {
     /**
+     * Write "<" and ">" in the values of attributes as &lt; and &gt;. HTML allows them there as they are, but code that
+     * looks for tags after this, ours or a Floe's, could take them for markup.
+     *
      * @param string $html  the block's saved HTML; keep plain text in it as text (placeholders depend on it)
      * @param Block  $block the block it belongs to (name null for freeform HTML), e.g. to allow more in core/html
      */

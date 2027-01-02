@@ -33,6 +33,8 @@ final class Block
      *                                             Empty for a void block (`<!-- wp:name /-->`).
      * @param string|null          $attributesJson @internal The attributes exactly as written in the source,
      *                                             reused by BlockSerializer so a parse/serialize round-trip is exact.
+     * @param string|null          $previousJson   @internal The same for attributes that were changed since:
+     *                                             BlockSerializer reads in it what was an object.
      *
      * @throws InvalidBlockException
      */
@@ -42,6 +44,7 @@ final class Block
         public readonly array $innerBlocks = [],
         public readonly array $innerContent = [],
         public readonly ?string $attributesJson = null,
+        public readonly ?string $previousJson = null,
     ) {
         $placeholders = 0;
         $html = '';
@@ -88,6 +91,12 @@ final class Block
      */
     public function withAttributes(array $attributes): self
     {
-        return new self($this->name, $attributes, $this->innerBlocks, $this->innerContent);
+        return new self(
+            $this->name,
+            $attributes,
+            $this->innerBlocks,
+            $this->innerContent,
+            previousJson: $this->attributesJson ?? $this->previousJson,
+        );
     }
 }
